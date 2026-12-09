@@ -53,7 +53,7 @@
   function checkDone(v, cur) {
     var t = TASKS[idx];
     if (!t || !t.done || run.finishing) return;
-    var ctx = { cur: cur, vars: v, visited: run.visited.concat([cur]),
+    var ctx = { cur: cur, vars: v, ovs: Proto.state().ovs.slice(), visited: run.visited.concat([cur]),
                 saw: function (id) { return this.visited.indexOf(id) >= 0; },
                 hist: function (k) { return run.hist[k] || []; } };
     var ok = false;

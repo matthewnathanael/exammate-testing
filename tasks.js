@@ -48,7 +48,7 @@ window.TASKS = [
   { code: 'T6', title: 'Cari versi rencana lain',
     text: 'Misalnya kamu merasa waktu untuk Basis Data terlalu banyak dan ingin pembagian yang lebih rata. Cari apakah ada pilihan rencana lain. Bandingkan, lalu pilih satu yang mau kamu pakai.',
     start: '371:5288', reach: ['416:8574'],
-    done: function (c) { return c.saw('416:8574'); } },
+    done: function (c) { var h = c.hist('rencana/versi'); return c.saw('416:8574') && (h.indexOf('Seimbang') >= 0 || h.indexOf('Sesi pendek') >= 0); } },
 
   { code: 'T7', title: 'Buka jadwal', answer: true,
     text: 'Buka jadwalnya. Kapan sesi belajar pertamamu? Menurutmu, jadwal belajarnya muat di waktu luangmu atau tidak?',
@@ -61,12 +61,12 @@ window.TASKS = [
   { code: 'T9', title: 'Atur durasi sesi dan istirahat',
     text: 'Kamu biasa belajar 45 menit lalu istirahat 5 menit. Ubah jadwalmu supaya setiap sesi 45 menit dengan istirahat 5 menit.',
     start: '371:5839', reach: ['425:9592'],
-    done: function (c) { return c.saw('425:9592') && c.vars['sesi/combo'] === '45/5'; } },
+    done: function (c) { return c.vars['sesi/combo'] === '45/5' && c.ovs.length === 0; } },
 
   { code: 'T10', title: 'Ubah waktu luang Rabu dan hitung ulang',
     text: 'Ternyata hari Rabu kamu hanya luang sampai pukul 18.00, bukan 21.00. Ubah rencanamu supaya sesuai, lalu lihat apa saja yang berubah.',
     start: '371:5288', reach: ['371:6209'],
-    done: function (c) { return c.saw('371:6209'); } },
+    done: function (c) { return c.saw('371:6209') || c.saw('438:9367') || c.saw('371:5445') || c.saw('438:9126'); } },
 
   { code: 'T11', title: 'Arti peringatan waktu kurang', answer: true,
     text: 'Rencana barumu menunjukkan peringatan. Apa artinya menurutmu, dan apa yang akan kamu lakukan?',
