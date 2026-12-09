@@ -74,7 +74,7 @@ h3{font-size:15px;margin:18px 0 8px}
 .scenario-mini summary{cursor:pointer;font-weight:700;color:var(--indigo)}
 
 .stage{display:flex;justify-content:center}
-.phone-wrap{position:relative;width:390px;max-width:100%;aspect-ratio:390/844;max-height:calc(100vh - 100px);border-radius:26px;overflow:hidden;border:1px solid var(--line);background:#fff;box-shadow:0 8px 30px rgba(30,30,80,.12)}
+.phone-wrap{position:relative;height:min(844px,calc(100vh - 100px));width:auto;max-width:100%;aspect-ratio:390/844;border-radius:26px;overflow:hidden;border:1px solid var(--line);background:#fff;box-shadow:0 8px 30px rgba(30,30,80,.12)}
 .phone-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .cover{position:absolute;inset:0;display:grid;place-items:center;background:rgba(246,246,251,.82);backdrop-filter:blur(3px);text-align:center;padding:24px}
 .cover-box{background:#fff;border-radius:14px;padding:18px;box-shadow:0 4px 16px rgba(30,30,80,.12);max-width:280px}
@@ -95,7 +95,7 @@ tr:last-child td{border-bottom:0}
   .task{grid-template-columns:1fr;gap:14px}
   .panel{position:static;order:2}
   .stage{order:1}
-  .phone-wrap{max-height:none;width:min(390px,100%)}
+  .phone-wrap{height:auto;width:min(390px,100%)}
   .sum-stats{grid-template-columns:repeat(2,1fr)}
   .grid2{grid-template-columns:1fr}
   .card{padding:20px}
