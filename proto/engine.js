@@ -51,9 +51,19 @@
       }
     }
   }
+  function refreshVB(scr) {
+    if (!scr || !scr.vb) return;
+    scr.vb.forEach(function (o) {
+      var on = !!vars[o.it.v];
+      o.wrap.style.display = on ? 'block' : 'none';
+      o.img.style.display = on ? 'block' : 'none';
+    });
+  }
+  function refreshAllVB() { if (cur) refreshVB(cur); ovs.forEach(refreshVB); }
   function fire(acts, scr, instId) {
     var ctx = { nav: null, close: false, back: false, changes: [], inst: instId || null };
     run(acts, ctx);
+    refreshAllVB();
     ctx.changes.forEach(function (c) { changeTo(scr, c.inst, c.v); });
     if (ctx.back) { goBack(); return; }
     if (ctx.close) closeTop();
@@ -139,8 +149,19 @@
       if (rec.sc.length) { art.innerHTML = svgText[fid] || ''; scr.svg = art.querySelector('svg'); fixSvg(scr.svg, rec); if (rec['in']) scr.pristine = scr.svg.cloneNode(true); }
       else { var im = mk('img', '', art); im.src = fileOf(fid); im.width = rec.w; im.height = rec.h; im.draggable = false; }
     }
+    // Elemen yang tampil/sembunyi menurut variabel prototipe (mis. badge "Diubah").
+    scr.vb = [];
+    (rec.vb || []).forEach(function (it) {
+      var wrap = mk('div', 'vb', art);
+      wrap.style.cssText = 'position:absolute;display:none;pointer-events:none;left:' + it.cover[0] + 'px;top:' + it.cover[1] + 'px;width:' + it.cover[2] + 'px;height:' + it.cover[3] + 'px;background:' + (it.cover[4] || '#fff') + ';';
+      var im = mk('img', '', art);
+      im.src = BASE + 'vb/' + it.file; im.draggable = false;
+      im.style.cssText = 'position:absolute;display:none;pointer-events:none;left:' + it.at[0] + 'px;top:' + it.at[1] + 'px;width:' + it.at[2] + 'px;height:' + it.at[3] + 'px;';
+      scr.vb.push({ it: it, wrap: wrap, img: im });
+    });
     var hs = mk('div', 'hs', root);
     scr.hs = hs;
+    refreshVB(scr);
     function scEl(i) {
       if (scr.sc[i]) return scr.sc[i];
       var s = rec.sc[i];
@@ -502,6 +523,7 @@
     },
     preloadAll: function () { Object.keys(D.frames).forEach(preload); },
     vars: function () { return vars; },
+    setVar: function (k, v) { vars[k] = v; refreshAllVB(); },
     state: function () { return { cur: cur && cur.fid, ovs: ovs.map(function (o) { return o.fid; }), vars: vars }; },
     data: function () { return D; },
     fit: fit
