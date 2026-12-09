@@ -136,7 +136,7 @@
     var art = mk('div', 'art', root);
     scr.art = art;
     if (rec.svg) {
-      if (rec.sc.length) { art.innerHTML = svgText[fid] || ''; scr.svg = art.querySelector('svg'); fixSvg(scr.svg, rec); }
+      if (rec.sc.length) { art.innerHTML = svgText[fid] || ''; scr.svg = art.querySelector('svg'); fixSvg(scr.svg, rec); if (rec['in']) scr.pristine = scr.svg.cloneNode(true); }
       else { var im = mk('img', '', art); im.src = fileOf(fid); im.width = rec.w; im.height = rec.h; im.draggable = false; }
     }
     var hs = mk('div', 'hs', root);
@@ -173,7 +173,7 @@
       }
       var e = makeHot(parent, h, scr, instId);
       e._s = h.s;
-      if (I) I.orig.push(e);
+      if (I) { I.orig.push(e); if (I.tgt == null && h.a && h.a[0] && h.a[0][0] === 'H') I.tgt = h.a[0][1]; }
     });
     scr.timersSpec = timers;
     return scr;
@@ -244,6 +244,7 @@
     if (s) destroy(s);
   }
 
+  var OVERLAY = { '371:7136': { x: 0, y: 6, w: 226, h: 32 }, '371:7288': { x: 48, y: 7, w: 262, h: 26 } };
   // ---------- varian komponen (CHANGE_TO) ----------
   function changeTo(scr, instId, variantId) {
     var I = scr.insts[instId], V = D.variants[variantId];
@@ -257,10 +258,30 @@
     var o = I.geo.b;
     patch.style.left = px(o[0]);
     patch.style.width = px(V.b[2]); patch.style.height = px(V.b[3]);
-    patch.style.background = (rec.bg || '#f8fafc');
+    patch.style.background = OVERLAY[V.f] ? '#fff' : (rec.bg || '#f8fafc');
     var im = mk('img', '', patch);
     im.src = fileOf(V.f); im.width = cf.w; im.height = cf.h; im.draggable = false;
     im.style.left = px(-V.b[0]); im.style.top = px(-V.b[1]);
+    // Teks yang di-override pada instance (judul bab) dipertahankan saat varian berganti, seperti di Figma.
+    var ov = OVERLAY[V.f];
+    if (ov && scr.pristine) {
+      var org = I.geo.s >= 0 ? absOrigin(rec, I.geo.s) : { x: 0, y: 0 };
+      var fx = org.x + I.geo.b[0] + ov.x, fy = org.y + I.geo.b[1] + ov.y;
+      var box = mk('div', 'ovl', patch);
+      box.style.cssText = 'position:absolute;overflow:hidden;pointer-events:none;background:#fff;left:' + ov.x + 'px;top:' + ov.y + 'px;width:' + ov.w + 'px;height:' + ov.h + 'px;';
+      var sv = scr.pristine.cloneNode(true);
+      sv.setAttribute('viewBox', fx + ' ' + fy + ' ' + ov.w + ' ' + ov.h);
+      sv.setAttribute('width', ov.w); sv.setAttribute('height', ov.h);
+      sv.style.cssText = 'position:absolute;left:0;top:0;width:' + ov.w + 'px;height:' + ov.h + 'px;';
+      Array.prototype.forEach.call(sv.querySelectorAll('g.sc'), function (g) {
+        g.removeAttribute('transform');
+        if (g.parentNode && g.parentNode.getAttribute && g.parentNode.getAttribute('clip-path')) g.parentNode.removeAttribute('clip-path');
+      });
+      if (V.f === '371:7288' && variantId === I.tgt) {
+        sv.style.filter = variantId === '371:7295' ? 'opacity(.55)' : 'contrast(4)';
+      }
+      box.appendChild(sv);
+    }
     I.orig.forEach(function (e) { e.style.display = 'none'; });
     V.h.forEach(function (h) {
       if (h.t[0] !== 'c') return;

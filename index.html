@@ -23,7 +23,7 @@
         <li>Ada beberapa tugas pendek. Instruksinya muncul di layar ini.</li>
         <li>Di prototipe ini kamu tidak perlu mengetik. Kalau kamu ketuk kolom atau tombol, isinya akan terisi sendiri.</li>
         <li>Waktu, ketukan, dan ketukan yang meleset dicatat otomatis.</li>
-        <li>Selesai tiap tugas, kamu memberi nilai kemudahan dari 1 sampai 7.</li>
+        <li>Selesai tiap tugas, kamu memberi nilai kemudahan dari 1 sampai 5.</li>
       </ul>
       <div class="scenario">
         <div class="label">Skenario</div>
@@ -50,6 +50,10 @@
         <button type="submit" class="btn primary big">Mulai</button>
       </form>
       <p class="fine">Data hanya dipakai untuk tugas mata kuliah Pengelolaan Produk Digital (kelompok B07).</p>
+      <hr class="sep">
+      <div class="label">Coba alur ini</div>
+      <p class="fine demo-lead">Cuma mau jalan-jalan di prototipe, tanpa tes? Pilih satu alur. Prototipe langsung dimulai dari layar yang pas untuk alur itu. Waktu dan klik tidak dicatat.</p>
+      <div id="demoList" class="demo-list"></div>
     </div>
   </section>
 
@@ -68,12 +72,21 @@
           <div class="stat"><b id="sMiss">0</b><span>Meleset</span></div>
         </div>
 
+        <div id="actionsDemo" class="actions" hidden>
+          <div class="row">
+            <button id="btnDemoReset" class="btn primary">Ulang dari awal</button>
+            <button id="btnDemoNext" class="btn">Alur berikutnya</button>
+          </div>
+          <button id="btnDemoExit" class="btn ghost">Selesai mencoba</button>
+        </div>
+
         <div id="actionsBrief" class="actions">
           <button id="btnStart" class="btn primary big">Mulai tugas</button>
           <button id="btnSkip" class="btn ghost" hidden>Lewati, tidak diuji</button>
         </div>
         <div id="actionsRun" class="actions" hidden>
           <button id="btnDone" class="btn primary big">Saya sudah selesai</button>
+          <p id="autoHint" class="fine auto-hint" hidden>Tugas berhenti otomatis begitu tujuannya tercapai. Tombol ini hanya cadangan.</p>
           <div class="row">
             <button id="btnGiveUp" class="btn danger">Menyerah</button>
             <button id="btnRestart" class="btn ghost">Ulangi dari awal</button>
@@ -86,12 +99,17 @@
         <h2 id="rateTitle"></h2>
         <div id="rateTags" class="tags"></div>
         <h3>Seberapa mudah tugas ini?</h3>
-        <div id="seq" class="seq" role="radiogroup" aria-label="Skala 1 sampai 7"></div>
-        <div class="seq-legend"><span>1 Sangat sulit</span><span>7 Sangat mudah</span></div>
+        <div id="seq" class="seq" role="radiogroup" aria-label="Skala 1 sampai 5"></div>
+        <div class="seq-legend"><span>1 Sangat sulit</span><span>5 Sangat mudah</span></div>
         <label class="note">Catatan (opsional)
           <textarea id="rateNote" rows="3" placeholder="Apa yang membingungkan?"></textarea>
         </label>
         <button id="btnSave" class="btn primary big" disabled>Simpan hasil</button>
+      </div>
+
+      <div id="demoSide" class="demo-side" hidden>
+        <div class="label">Pindah ke alur lain</div>
+        <div id="demoListSide" class="demo-list compact"></div>
       </div>
 
       <details class="scenario-mini">

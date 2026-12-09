@@ -9,6 +9,7 @@
   var run = null;    // percobaan yang sedang berjalan
   var timer = null;
   var seqValue = 0;
+  var demo = false;  // mode coba alur (tanpa pencatatan)
 
   // ---------- util ----------
   function nowIso() { return new Date().toISOString(); }
@@ -39,9 +40,35 @@
   var protoInit = Proto.init($('protoHost'), onProto);
   function loadFrame(nodeId) { Proto.load(nodeId); }
 
+  // Catat riwayat nilai variabel prototipe, lalu cek apakah tujuan tugas sudah tercapai.
+  function sample() {
+    if (!run || !run.t0 || demo) return;
+    var v = Proto.vars(), cur = Proto.state().cur;
+    for (var k in v) {
+      var h = run.hist[k] || (run.hist[k] = []);
+      if (!h.length || h[h.length - 1] !== v[k]) h.push(v[k]);
+    }
+    checkDone(v, cur);
+  }
+  function checkDone(v, cur) {
+    var t = TASKS[idx];
+    if (!t || !t.done || run.finishing) return;
+    var ctx = { cur: cur, vars: v, visited: run.visited.concat([cur]),
+                saw: function (id) { return this.visited.indexOf(id) >= 0; },
+                hist: function (k) { return run.hist[k] || []; } };
+    var ok = false;
+    try { ok = t.done(ctx); } catch (e) {}
+    if (ok) {
+      run.finishing = true;
+      ev('tujuan_tercapai', {});
+      setTimeout(function () { if (run && run.finishing && run.t0) finishTask('selesai'); }, 700);
+    }
+  }
+
   function onProto(type, d) {
     if (!run || !run.t0) return;
     var rel = Date.now() - run.t0;
+    setTimeout(sample, 60); setTimeout(sample, 400);
     if (type === 'tap') {
       run.klik++;
       if (d.handled === false) run.meleset++;
@@ -68,6 +95,9 @@
   }
 
   function enterTask(i) {
+    demo = false;
+    $('actionsDemo').hidden = true;
+    $('demoSide').hidden = true;
     idx = i;
     var t = TASKS[i];
     run = null;
@@ -92,7 +122,7 @@
 
   function newRun(attempt) {
     return { attempt: attempt, t0: 0, klik: 0, meleset: 0, layar: 0, visited: [], firstSeen: {},
-             reachMs: null, pending: false, pendingAt: 0 };
+             reachMs: null, pending: false, pendingAt: 0, hist: {}, finishing: false };
   }
 
   function startTask() {
@@ -113,7 +143,8 @@
     $('actionsRun').hidden = false;
     updateStats();
     clearInterval(timer);
-    timer = setInterval(updateStats, 250);
+    timer = setInterval(function () { updateStats(); sample(); }, 250);
+    $('autoHint').hidden = !t.done;
     save();
   }
 
@@ -166,7 +197,7 @@
     $('rateNote').placeholder = t.answer ? 'Tulis jawabanmu di sini, atau ucapkan ke penguji' : 'Apa yang membingungkan?';
     $('btnSave').disabled = true;
     var seq = $('seq'); seq.innerHTML = '';
-    for (var i = 1; i <= 7; i++) {
+    for (var i = 1; i <= 5; i++) {
       (function (v) {
         var b = document.createElement('button');
         b.type = 'button'; b.textContent = v; b.setAttribute('role', 'radio');
@@ -264,7 +295,7 @@
     var m = S.meta;
     var rows = [['sesi', 'wave', 'peserta', 'penguji', 'izin_rekam', 'izin_nama', 'tugas', 'judul', 'status',
                  'waktu_detik', 'waktu_total_semua_percobaan_detik', 'ketukan', 'meleset', 'layar_dilewati',
-                 'percobaan', 'layar_tujuan_tercapai', 'waktu_ke_layar_tujuan_detik', 'seq_1_7', 'catatan']];
+                 'percobaan', 'layar_tujuan_tercapai', 'waktu_ke_layar_tujuan_detik', 'seq_1_5', 'catatan']];
     TASKS.forEach(function (t) {
       var r = S.tasks[t.code]; if (!r) return;
       rows.push([S.id, m.wave, m.nama, m.pic, m.izinRekam ? 'ya' : 'tidak', m.izinNama ? 'ya' : 'tidak', t.code, t.title,
@@ -294,6 +325,58 @@
       .then(function () { msg.textContent = 'Terkirim. Tetap unduh CSV sebagai cadangan.'; })
       .catch(function () { msg.textContent = 'Gagal mengirim. Silakan unduh hasilnya dan kirim manual.'; });
   }
+
+
+  // ---------- mode coba alur ----------
+  function renderDemoList(box, active) {
+    box.innerHTML = '';
+    TASKS.forEach(function (t, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'demo-item' + (i === active ? ' on' : '');
+      var n = document.createElement('span'); n.className = 'demo-n'; n.textContent = t.code;
+      var tx = document.createElement('span'); tx.className = 'demo-t';
+      var s1 = document.createElement('b'); s1.textContent = t.title;
+      var s2 = document.createElement('small'); s2.textContent = 'Mulai dari: ' + screenName(t.start);
+      tx.appendChild(s1); tx.appendChild(s2);
+      var go = document.createElement('span'); go.className = 'demo-go'; go.textContent = i === active ? 'sedang' : 'coba';
+      b.appendChild(n); b.appendChild(tx); b.appendChild(go);
+      b.addEventListener('click', function () { enterDemo(i); });
+      box.appendChild(b);
+    });
+  }
+  function enterDemo(i) {
+    demo = true; idx = i; run = null; clearInterval(timer);
+    var t = TASKS[i];
+    $('statusCard').className = 'status-card';
+    $('statusCard').hidden = false;
+    $('ratingCard').hidden = true;
+    $('statusLabel').textContent = 'Mode coba, ' + t.code;
+    $('taskTitle').textContent = t.title;
+    $('taskText').textContent = t.text;
+    $('answerHint').hidden = true;
+    $('liveStats').hidden = true;
+    $('actionsBrief').hidden = true;
+    $('actionsRun').hidden = true;
+    $('actionsDemo').hidden = false;
+    $('demoSide').hidden = false;
+    $('cover').hidden = true;
+    $('progressText').textContent = 'Mode coba';
+    renderDemoList($('demoListSide'), i);
+    loadFrame(t.start);
+    show('screenTask');
+  }
+  function exitDemo() {
+    demo = false; run = null;
+    $('actionsDemo').hidden = true;
+    $('demoSide').hidden = true;
+    $('progressText').textContent = '';
+    show('screenIntro');
+  }
+  renderDemoList($('demoList'), -1);
+  $('btnDemoReset').addEventListener('click', function () { loadFrame(TASKS[idx].start); });
+  $('btnDemoNext').addEventListener('click', function () { enterDemo((idx + 1) % TASKS.length); });
+  $('btnDemoExit').addEventListener('click', exitDemo);
 
   // ---------- pasang ----------
   $('scenarioText').textContent = window.SCENARIO;
