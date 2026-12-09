@@ -42,7 +42,7 @@
       'page-id=' + encodeURIComponent(f.pageId),
       'node-id=' + nodeId.replace(':', '-'),
       'starting-point-node-id=' + encodeURIComponent(nodeId),
-      'scaling=scale-down', 'content-scaling=fixed', 'hide-ui=1', 'hotspot-hints=0',
+      'scaling=contain', 'content-scaling=fixed', 'hide-ui=1', 'hotspot-hints=0',
       'embed-host=' + encodeURIComponent(f.embedHost),
       'client-id=' + encodeURIComponent(f.clientId)
     ];
