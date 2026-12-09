@@ -279,7 +279,7 @@
     var o = I.geo.b;
     patch.style.left = px(o[0]);
     patch.style.width = px(V.b[2]); patch.style.height = px(V.b[3]);
-    patch.style.background = OVERLAY[V.f] ? '#fff' : (rec.bg || '#f8fafc');
+    patch.style.background = (OVERLAY[V.f] || scr.overlay || /sheet|Atur sesi/i.test(rec.n || '')) ? '#fff' : (rec.bg || '#f8fafc');
     var im = mk('img', '', patch);
     im.src = fileOf(V.f); im.width = cf.w; im.height = cf.h; im.draggable = false;
     im.style.left = px(-V.b[0]); im.style.top = px(-V.b[1]);
