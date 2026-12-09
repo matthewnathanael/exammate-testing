@@ -4,8 +4,7 @@ window.CONFIG = {
     fileKey: 'PG0dPbdgXjXDeFKU2GXOnr',
     fileName: 'ExamMate',
     pageId: '371:4340',            // halaman "Screens - Mobile (Iterasi 2)"
-    clientId: 'FWIvaOn6RqVsJOivrypRed', // WAJIB: client id OAuth app Figma (lihat README)
-    embedHost: 'exammate-b07'
+    // Prototipe kini berjalan lokal (folder proto/), tidak lagi memakai embed Figma.
   },
   // Opsional: alamat Google Apps Script untuk menerima hasil otomatis (lihat README).
   // Kosongkan bila hasil cukup diunduh atau disalin peserta.

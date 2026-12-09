@@ -75,11 +75,22 @@ h3{font-size:15px;margin:18px 0 8px}
 
 .stage{display:flex;justify-content:center}
 .phone-wrap{position:relative;height:min(844px,calc(100vh - 100px));width:auto;max-width:100%;aspect-ratio:390/844;border-radius:26px;overflow:hidden;border:1px solid var(--line);background:#fff;box-shadow:0 8px 30px rgba(30,30,80,.12)}
-.phone-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.proto-host{position:absolute;inset:0;overflow:hidden;background:#f8fafc;touch-action:none;-webkit-user-select:none;user-select:none}
+.pstage{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden}
+.ps{position:absolute;left:0;top:0;overflow:hidden}
+.ps .art{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.ps .art img{position:absolute;left:0;top:0;max-width:none;display:block}
+.ps .art svg{position:absolute;left:0;top:0;display:block}
+.ps .hs{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.ps .hot{position:absolute;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.ps .sc{position:absolute;overflow:hidden;pointer-events:auto;touch-action:none}
+.ps .in{position:absolute;left:0;top:0;pointer-events:none}
+.ps .in .hot,.ps .in .sc,.ps .in .patch .hot{pointer-events:auto}
+.ps .patch{position:absolute;overflow:hidden;pointer-events:none}
+.ps .patch img{position:absolute;max-width:none;display:block}
 .cover{position:absolute;inset:0;display:grid;place-items:center;background:rgba(246,246,251,.82);backdrop-filter:blur(3px);text-align:center;padding:24px}
 .cover-box{background:#fff;border-radius:14px;padding:18px;box-shadow:0 4px 16px rgba(30,30,80,.12);max-width:280px}
 .cover-title{font-weight:800;margin-bottom:4px}
-.setup-warn{position:absolute;inset:0;background:#fff;padding:28px;display:flex;flex-direction:column;justify-content:center}
 code{background:var(--indigo-l);padding:1px 6px;border-radius:6px}
 
 /* Ringkasan */

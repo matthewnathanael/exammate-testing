@@ -102,16 +102,12 @@
 
     <div class="stage">
       <div id="phoneWrap" class="phone-wrap">
-        <iframe id="figmaFrame" title="Prototipe ExamMate" allowfullscreen></iframe>
+        <div id="protoHost" class="proto-host" aria-label="Prototipe ExamMate"></div>
         <div id="cover" class="cover">
           <div class="cover-box">
             <div class="cover-title" id="coverTitle">Baca instruksi dulu</div>
             <div id="coverSub">Tekan <b>Mulai tugas</b> bila sudah siap. Waktu baru dihitung setelah itu.</div>
           </div>
-        </div>
-        <div id="setupWarn" class="setup-warn" hidden>
-          <b>Client ID Figma belum diisi.</b>
-          <p>Buka <code>config.js</code>, isi <code>clientId</code>, lalu muat ulang halaman. Langkahnya ada di README.</p>
         </div>
       </div>
     </div>
@@ -154,6 +150,7 @@
 <script src="config.js"></script>
 <script src="tasks.js"></script>
 <script src="nodes.js"></script>
+<script src="proto/engine.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,7 +1,6 @@
 (function () {
   'use strict';
   var C = window.CONFIG, TASKS = window.TASKS, NAMES = window.NODE_NAMES || {};
-  var FIGMA_ORIGIN = 'https://www.figma.com';
   var STORE = 'exammate-uji-session-v1';
   var $ = function (id) { return document.getElementById(id); };
 
@@ -35,51 +34,33 @@
     return e;
   }
 
-  // ---------- embed Figma ----------
-  function embedUrl(nodeId) {
-    var f = C.figma;
-    var q = [
-      'page-id=' + encodeURIComponent(f.pageId),
-      'node-id=' + nodeId.replace(':', '-'),
-      'starting-point-node-id=' + encodeURIComponent(nodeId),
-      'scaling=contain', 'content-scaling=fixed', 'hide-ui=1', 'hotspot-hints=0',
-      'embed-host=' + encodeURIComponent(f.embedHost),
-      'client-id=' + encodeURIComponent(f.clientId)
-    ];
-    return 'https://embed.figma.com/proto/' + f.fileKey + '/' + f.fileName + '?' + q.join('&');
-  }
-  function clientIdMissing() { return !C.figma.clientId || /^ISI_/.test(C.figma.clientId); }
-  function loadFrame(nodeId) {
-    $('setupWarn').hidden = !clientIdMissing();
-    $('figmaFrame').src = clientIdMissing() ? 'about:blank' : embedUrl(nodeId);
-  }
+  // ---------- prototipe lokal (layar SVG hasil ekspor Figma) ----------
+  // Alur interaksi (tombol, kondisi, toast, scroll) dijalankan oleh proto/engine.js.
+  var protoInit = Proto.init($('protoHost'), onProto);
+  function loadFrame(nodeId) { Proto.load(nodeId); }
 
-  window.addEventListener('message', function (m) {
-    if (m.origin !== FIGMA_ORIGIN || !m.data || !run || !run.t0) return;
-    var d = m.data.data || {}, type = m.data.type, rel = Date.now() - run.t0;
-    if (type === 'MOUSE_PRESS_OR_RELEASE') {
-      // Event ini muncul saat tekan dan lepas. Pasangan dihitung satu ketukan.
-      var n = Date.now();
-      if (run.pending && n - run.pendingAt < 1500) { run.pending = false; return; }
-      run.pending = true; run.pendingAt = n;
+  function onProto(type, d) {
+    if (!run || !run.t0) return;
+    var rel = Date.now() - run.t0;
+    if (type === 'tap') {
       run.klik++;
       if (d.handled === false) run.meleset++;
-      ev('klik', { screenId: d.presentedNodeId || '', screen: screenName(d.presentedNodeId),
-                   handled: d.handled, targetNodeId: d.targetNodeId || '' });
+      ev('klik', { screenId: d.id || '', screen: screenName(d.id), handled: d.handled, targetNodeId: '' });
       updateStats();
-    } else if (type === 'PRESENTED_NODE_CHANGED') {
-      var id = d.presentedNodeId;
+    } else if (type === 'screen') {
+      if (d.initial) return;
+      var id = d.id;
       run.layar++;
       if (!(id in run.firstSeen)) run.firstSeen[id] = rel;
       run.visited.push(id);
       var t = TASKS[idx];
       if (t.reach && t.reach.indexOf(id) >= 0 && run.reachMs == null) run.reachMs = rel;
       ev('layar', { screenId: id, screen: screenName(id) });
-    } else if (type === 'INITIAL_LOAD') {
+    } else if (type === 'ready') {
       ev('embed_siap', {});
     }
     save();
-  });
+  }
 
   // ---------- alur ----------
   function renderProgress() {
@@ -119,7 +100,9 @@
     var rec = S.tasks[t.code] || (S.tasks[t.code] = { code: t.code, title: t.title, attempts: 0, msTotal: 0 });
     rec.attempts++;
     run = newRun(rec.attempts);
-    loadFrame(t.start);          // mulai dari data awal yang bersih
+    // Prototipe sudah dimuat saat instruksi dibaca (tertutup layar penutup), jadi masih bersih.
+    // Muat ulang hanya saat mengulang tugas.
+    if (rec.attempts > 1) loadFrame(t.start);
     run.t0 = Date.now();
     ev('mulai', {});
     $('cover').hidden = true;
