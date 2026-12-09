@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uji Prototipe ExamMate</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">E</span><span>ExamMate</span><span class="tag">Uji prototipe</span></div>
+  <div id="progressText" class="progress-text"></div>
+</header>
+
+<main id="app" class="app">
+
+  <!-- 1. Pembukaan -->
+  <section id="screenIntro" class="screen intro">
+    <div class="card">
+      <h1>Uji prototipe ExamMate</h1>
+      <p class="lead">Terima kasih sudah mau membantu. Yang diuji aplikasinya, bukan kamu. Tidak ada jawaban salah, dan kamu boleh jujur kalau ada yang membingungkan.</p>
+      <ul class="plain">
+        <li>Ada beberapa tugas pendek. Instruksinya muncul di layar ini.</li>
+        <li>Di prototipe ini kamu tidak perlu mengetik. Kalau kamu ketuk kolom atau tombol, isinya akan terisi sendiri.</li>
+        <li>Waktu, ketukan, dan ketukan yang meleset dicatat otomatis.</li>
+        <li>Selesai tiap tugas, kamu memberi nilai kemudahan dari 1 sampai 7.</li>
+      </ul>
+      <div class="scenario">
+        <div class="label">Skenario</div>
+        <p id="scenarioText"></p>
+      </div>
+      <form id="metaForm" class="form" autocomplete="off">
+        <div class="grid2">
+          <label>Nama atau inisial
+            <input name="nama" required placeholder="Contoh: AB">
+          </label>
+          <label>Nama penguji
+            <input name="pic" placeholder="Contoh: Matthew">
+          </label>
+          <label>Wave
+            <select name="wave">
+              <option value="1">Wave 1</option>
+              <option value="2" selected>Wave 2</option>
+              <option value="3">Wave 3</option>
+            </select>
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" name="izinRekam"> Boleh direkam (layar atau suara) untuk keperluan tugas</label>
+        <label class="check"><input type="checkbox" name="izinNama"> Boleh namaku dicantumkan di laporan</label>
+        <button type="submit" class="btn primary big">Mulai</button>
+      </form>
+      <p class="fine">Data hanya dipakai untuk tugas mata kuliah Pengelolaan Produk Digital (kelompok B07).</p>
+    </div>
+  </section>
+
+  <!-- 2. Tugas -->
+  <section id="screenTask" class="screen task" hidden>
+    <aside class="panel">
+      <div id="statusCard" class="status-card">
+        <div id="statusLabel" class="label"></div>
+        <h2 id="taskTitle"></h2>
+        <p id="taskText" class="task-text"></p>
+        <div id="answerHint" class="hint" hidden>Jawabanmu boleh diucapkan ke penguji atau ditulis di kolom catatan setelah tugas.</div>
+
+        <div id="liveStats" class="stats" hidden>
+          <div class="stat"><b id="sTime">00:00</b><span>Waktu</span></div>
+          <div class="stat"><b id="sClick">0</b><span>Ketukan</span></div>
+          <div class="stat"><b id="sMiss">0</b><span>Meleset</span></div>
+        </div>
+
+        <div id="actionsBrief" class="actions">
+          <button id="btnStart" class="btn primary big">Mulai tugas</button>
+          <button id="btnSkip" class="btn ghost" hidden>Lewati, tidak diuji</button>
+        </div>
+        <div id="actionsRun" class="actions" hidden>
+          <button id="btnDone" class="btn primary big">Saya sudah selesai</button>
+          <div class="row">
+            <button id="btnGiveUp" class="btn danger">Menyerah</button>
+            <button id="btnRestart" class="btn ghost">Ulangi dari awal</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ratingCard" class="rating-card" hidden>
+        <div class="label">Tugas <span id="rateCode"></span> selesai</div>
+        <h2 id="rateTitle"></h2>
+        <div id="rateTags" class="tags"></div>
+        <h3>Seberapa mudah tugas ini?</h3>
+        <div id="seq" class="seq" role="radiogroup" aria-label="Skala 1 sampai 7"></div>
+        <div class="seq-legend"><span>1 Sangat sulit</span><span>7 Sangat mudah</span></div>
+        <label class="note">Catatan (opsional)
+          <textarea id="rateNote" rows="3" placeholder="Apa yang membingungkan?"></textarea>
+        </label>
+        <button id="btnSave" class="btn primary big" disabled>Simpan hasil</button>
+      </div>
+
+      <details class="scenario-mini">
+        <summary>Lihat skenario lagi</summary>
+        <p id="scenarioMini"></p>
+      </details>
+    </aside>
+
+    <div class="stage">
+      <div id="phoneWrap" class="phone-wrap">
+        <iframe id="figmaFrame" title="Prototipe ExamMate" allowfullscreen></iframe>
+        <div id="cover" class="cover">
+          <div class="cover-box">
+            <div class="cover-title" id="coverTitle">Baca instruksi dulu</div>
+            <div id="coverSub">Tekan <b>Mulai tugas</b> bila sudah siap. Waktu baru dihitung setelah itu.</div>
+          </div>
+        </div>
+        <div id="setupWarn" class="setup-warn" hidden>
+          <b>Client ID Figma belum diisi.</b>
+          <p>Buka <code>config.js</code>, isi <code>clientId</code>, lalu muat ulang halaman. Langkahnya ada di README.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Ringkasan -->
+  <section id="screenSummary" class="screen summary" hidden>
+    <div class="card wide">
+      <h1>Semua tugas selesai</h1>
+      <p class="lead">Terima kasih. Penguji akan menanyakan beberapa hal setelah ini.</p>
+
+      <div class="sum-stats">
+        <div class="stat"><b id="sumDone">0</b><span>Tugas dikerjakan</span></div>
+        <div class="stat"><b id="sumOk">0%</b><span>Diselesaikan</span></div>
+        <div class="stat"><b id="sumSeq">0</b><span>SEQ rata-rata</span></div>
+        <div class="stat"><b id="sumA">-</b><span>Waktu input (a)</span></div>
+        <div class="stat"><b id="sumB">-</b><span>Waktu rencana terbaca (b)</span></div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="sumTable">
+          <thead><tr><th>Tugas</th><th>Status</th><th>Waktu</th><th>Ketukan</th><th>Meleset</th><th>Percobaan</th><th>SEQ</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="actions row wrap">
+        <button id="btnCsv" class="btn primary">Unduh hasil (CSV)</button>
+        <button id="btnLog" class="btn">Unduh log timestamp (CSV)</button>
+        <button id="btnJson" class="btn">Unduh semua (JSON)</button>
+        <button id="btnSend" class="btn" hidden>Kirim ke tim</button>
+        <button id="btnNew" class="btn ghost">Mulai sesi baru</button>
+      </div>
+      <p id="sendMsg" class="fine"></p>
+      <p class="fine">(a) jumlah waktu T2, T3, dan T4 sampai Tinjau input ditekan. (b) jumlah waktu T2 dan T3 ditambah waktu T4 sampai Rencana siap muncul. Keduanya mengikuti catatan waktu di Lembar Jawaban.</p>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="tasks.js"></script>
+<script src="nodes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,358 @@
+(function () {
+  'use strict';
+  var C = window.CONFIG, TASKS = window.TASKS, NAMES = window.NODE_NAMES || {};
+  var FIGMA_ORIGIN = 'https://www.figma.com';
+  var STORE = 'exammate-uji-session-v1';
+  var $ = function (id) { return document.getElementById(id); };
+
+  var S = null;      // sesi
+  var idx = 0;       // indeks tugas aktif
+  var run = null;    // percobaan yang sedang berjalan
+  var timer = null;
+  var seqValue = 0;
+
+  // ---------- util ----------
+  function nowIso() { return new Date().toISOString(); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function fmt(ms) { var s = Math.round(ms / 1000); return pad(Math.floor(s / 60)) + ':' + pad(s % 60); }
+  function fmtSec(ms) { return (ms / 1000).toFixed(1); }
+  function screenName(id) { return NAMES[id] || id || ''; }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+  function load() { try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; } }
+  function show(id) {
+    ['screenIntro', 'screenTask', 'screenSummary'].forEach(function (s) { $(s).hidden = (s !== id); });
+    window.scrollTo(0, 0);
+  }
+  function newSession(meta) {
+    return { id: 's' + Date.now().toString(36), meta: meta, mulai: nowIso(), tasks: {}, events: [], selesai: null };
+  }
+  function ev(type, extra) {
+    var t = TASKS[idx];
+    var e = { ts: nowIso(), task: t ? t.code : '', attempt: run ? run.attempt : '', type: type,
+              tMs: run && run.t0 ? Date.now() - run.t0 : '' };
+    for (var k in extra) e[k] = extra[k];
+    S.events.push(e);
+    return e;
+  }
+
+  // ---------- embed Figma ----------
+  function embedUrl(nodeId) {
+    var f = C.figma;
+    var q = [
+      'page-id=' + encodeURIComponent(f.pageId),
+      'node-id=' + nodeId.replace(':', '-'),
+      'starting-point-node-id=' + encodeURIComponent(nodeId),
+      'scaling=scale-down', 'content-scaling=fixed', 'hide-ui=1', 'hotspot-hints=0',
+      'embed-host=' + encodeURIComponent(f.embedHost),
+      'client-id=' + encodeURIComponent(f.clientId)
+    ];
+    return 'https://embed.figma.com/proto/' + f.fileKey + '/' + f.fileName + '?' + q.join('&');
+  }
+  function clientIdMissing() { return !C.figma.clientId || /^ISI_/.test(C.figma.clientId); }
+  function loadFrame(nodeId) {
+    $('setupWarn').hidden = !clientIdMissing();
+    $('figmaFrame').src = clientIdMissing() ? 'about:blank' : embedUrl(nodeId);
+  }
+
+  window.addEventListener('message', function (m) {
+    if (m.origin !== FIGMA_ORIGIN || !m.data || !run || !run.t0) return;
+    var d = m.data.data || {}, type = m.data.type, rel = Date.now() - run.t0;
+    if (type === 'MOUSE_PRESS_OR_RELEASE') {
+      // Event ini muncul saat tekan dan lepas. Pasangan dihitung satu ketukan.
+      var n = Date.now();
+      if (run.pending && n - run.pendingAt < 1500) { run.pending = false; return; }
+      run.pending = true; run.pendingAt = n;
+      run.klik++;
+      if (d.handled === false) run.meleset++;
+      ev('klik', { screenId: d.presentedNodeId || '', screen: screenName(d.presentedNodeId),
+                   handled: d.handled, targetNodeId: d.targetNodeId || '' });
+      updateStats();
+    } else if (type === 'PRESENTED_NODE_CHANGED') {
+      var id = d.presentedNodeId;
+      run.layar++;
+      if (!(id in run.firstSeen)) run.firstSeen[id] = rel;
+      run.visited.push(id);
+      var t = TASKS[idx];
+      if (t.reach && t.reach.indexOf(id) >= 0 && run.reachMs == null) run.reachMs = rel;
+      ev('layar', { screenId: id, screen: screenName(id) });
+    } else if (type === 'INITIAL_LOAD') {
+      ev('embed_siap', {});
+    }
+    save();
+  });
+
+  // ---------- alur ----------
+  function renderProgress() {
+    $('progressText').textContent = (S && idx < TASKS.length) ? 'Tugas ' + (idx + 1) + ' dari ' + TASKS.length : '';
+  }
+
+  function enterTask(i) {
+    idx = i;
+    var t = TASKS[i];
+    run = null;
+    $('statusCard').className = 'status-card';
+    $('statusCard').hidden = false;
+    $('ratingCard').hidden = true;
+    $('statusLabel').textContent = 'Tugas ' + (i + 1) + ' dari ' + TASKS.length + (t.optional ? ' (opsional)' : '');
+    $('taskTitle').textContent = t.title;
+    $('taskText').textContent = t.text;
+    $('answerHint').hidden = !t.answer;
+    $('liveStats').hidden = true;
+    $('actionsBrief').hidden = false;
+    $('actionsRun').hidden = true;
+    $('btnSkip').hidden = !t.optional;
+    $('cover').hidden = false;
+    $('coverTitle').textContent = 'Baca instruksi dulu';
+    $('coverSub').innerHTML = 'Tekan <b>Mulai tugas</b> bila sudah siap. Waktu baru dihitung setelah itu.';
+    loadFrame(t.start);
+    renderProgress();
+    show('screenTask');
+  }
+
+  function newRun(attempt) {
+    return { attempt: attempt, t0: 0, klik: 0, meleset: 0, layar: 0, visited: [], firstSeen: {},
+             reachMs: null, pending: false, pendingAt: 0 };
+  }
+
+  function startTask() {
+    var t = TASKS[idx];
+    var rec = S.tasks[t.code] || (S.tasks[t.code] = { code: t.code, title: t.title, attempts: 0, msTotal: 0 });
+    rec.attempts++;
+    run = newRun(rec.attempts);
+    loadFrame(t.start);          // mulai dari data awal yang bersih
+    run.t0 = Date.now();
+    ev('mulai', {});
+    $('cover').hidden = true;
+    $('statusCard').className = 'status-card running';
+    $('statusLabel').textContent = 'Sedang berjalan';
+    $('liveStats').hidden = false;
+    $('actionsBrief').hidden = true;
+    $('actionsRun').hidden = false;
+    updateStats();
+    clearInterval(timer);
+    timer = setInterval(updateStats, 250);
+    save();
+  }
+
+  function updateStats() {
+    if (!run) return;
+    $('sTime').textContent = fmt(Date.now() - run.t0);
+    $('sClick').textContent = run.klik;
+    $('sMiss').textContent = run.meleset;
+  }
+
+  function finishTask(status) {
+    clearInterval(timer);
+    var t = TASKS[idx], rec = S.tasks[t.code];
+    var ms = Date.now() - run.t0;
+    ev(status === 'selesai' ? 'selesai' : 'menyerah', {});
+    rec.status = status;
+    rec.ms = ms;
+    rec.msTotal += ms;
+    rec.klik = run.klik;
+    rec.meleset = run.meleset;
+    rec.layar = run.layar;
+    rec.reachMs = run.reachMs;
+    rec.reached = t.reach ? (run.reachMs != null) : null;
+    rec.firstSeen = run.firstSeen;
+    rec.selesaiPada = nowIso();
+    $('cover').hidden = false;
+    $('coverTitle').textContent = 'Tugas selesai';
+    $('coverSub').textContent = 'Beri nilai di samping, lalu simpan.';
+    $('statusCard').hidden = true;
+    showRating(t, rec);
+    save();
+  }
+
+  function pill(text, ok) {
+    var s = document.createElement('span');
+    s.className = 'tag-pill' + (ok ? ' ok' : '');
+    s.textContent = text;
+    return s;
+  }
+  function showRating(t, rec) {
+    $('rateCode').textContent = t.code;
+    $('rateTitle').textContent = t.title;
+    var box = $('rateTags'); box.innerHTML = '';
+    box.appendChild(pill(rec.status === 'selesai' ? 'Selesai' : 'Menyerah', rec.status === 'selesai'));
+    box.appendChild(pill('Waktu ' + fmt(rec.ms), true));
+    box.appendChild(pill(rec.klik + ' ketukan', true));
+    box.appendChild(pill(rec.meleset + ' meleset', rec.meleset === 0));
+    seqValue = 0;
+    $('rateNote').value = '';
+    $('rateNote').placeholder = t.answer ? 'Tulis jawabanmu di sini, atau ucapkan ke penguji' : 'Apa yang membingungkan?';
+    $('btnSave').disabled = true;
+    var seq = $('seq'); seq.innerHTML = '';
+    for (var i = 1; i <= 7; i++) {
+      (function (v) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.textContent = v; b.setAttribute('role', 'radio');
+        b.addEventListener('click', function () {
+          seqValue = v;
+          Array.prototype.forEach.call(seq.children, function (c, j) { c.classList.toggle('on', j + 1 === v); });
+          $('btnSave').disabled = false;
+        });
+        seq.appendChild(b);
+      })(i);
+    }
+    $('ratingCard').hidden = false;
+  }
+
+  function saveRating() {
+    var t = TASKS[idx], rec = S.tasks[t.code];
+    rec.seq = seqValue;
+    rec.catatan = $('rateNote').value.trim();
+    rec.nilaiPada = nowIso();
+    ev('seq', { seq: seqValue });
+    next();
+  }
+
+  function next() {
+    run = null;
+    if (idx + 1 < TASKS.length) enterTask(idx + 1);
+    else { S.selesai = nowIso(); save(); showSummary(); }
+  }
+
+  function skipTask() {
+    var t = TASKS[idx];
+    S.tasks[t.code] = { code: t.code, title: t.title, attempts: 0, msTotal: 0, status: 'dilewati' };
+    ev('dilewati', {});
+    next();
+  }
+
+  function restartTask() {
+    clearInterval(timer);
+    var t = TASKS[idx], rec = S.tasks[t.code];
+    rec.msTotal += Date.now() - run.t0;
+    ev('ulang', {});
+    startTask();
+  }
+
+  // ---------- ringkasan dan ekspor ----------
+  function done() { return TASKS.filter(function (t) { var r = S.tasks[t.code]; return r && r.status && r.status !== 'dilewati'; }); }
+  function sum(codes, key) { return codes.reduce(function (a, c) { var r = S.tasks[c]; return a + ((r && r[key]) || 0); }, 0); }
+  function timeA() {
+    var t4 = S.tasks.T4; if (!t4 || !t4.firstSeen || t4.firstSeen['371:4933'] == null) return null;
+    return sum(['T2', 'T3'], 'ms') + t4.firstSeen['371:4933'];
+  }
+  function timeB() {
+    var t4 = S.tasks.T4; if (!t4 || t4.reachMs == null) return null;
+    return sum(['T2', 'T3'], 'ms') + t4.reachMs;
+  }
+  function showSummary() {
+    var d = done(), ok = d.filter(function (t) { return S.tasks[t.code].status === 'selesai'; });
+    var seqs = d.map(function (t) { return S.tasks[t.code].seq; }).filter(Boolean);
+    $('sumDone').textContent = d.length;
+    $('sumOk').textContent = d.length ? Math.round(ok.length / d.length * 100) + '%' : '0%';
+    $('sumSeq').textContent = seqs.length ? (seqs.reduce(function (a, b) { return a + b; }, 0) / seqs.length).toFixed(1).replace('.', ',') : '-';
+    var a = timeA(), b = timeB();
+    $('sumA').textContent = a == null ? '-' : fmt(a);
+    $('sumB').textContent = b == null ? '-' : fmt(b);
+    var tb = $('sumTable').querySelector('tbody'); tb.innerHTML = '';
+    TASKS.forEach(function (t) {
+      var r = S.tasks[t.code] || {};
+      var tr = document.createElement('tr');
+      [t.code, r.status || '-', r.ms != null ? fmt(r.ms) : '-', r.klik != null ? r.klik : '-',
+       r.meleset != null ? r.meleset : '-', r.attempts || '-', r.seq || '-'].forEach(function (v) {
+        var td = document.createElement('td'); td.textContent = v; tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    $('btnSend').hidden = !C.resultsEndpoint;
+    renderProgress();
+    show('screenSummary');
+  }
+
+  function csvCell(v) {
+    v = (v == null) ? '' : String(v);
+    return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+  function toCsv(rows) { return '﻿' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n'); }
+  function download(name, text, type) {
+    var blob = new Blob([text], { type: type || 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function who() { return (S.meta.nama || 'peserta').replace(/[^A-Za-z0-9_-]+/g, '_'); }
+
+  function resultRows() {
+    var m = S.meta;
+    var rows = [['sesi', 'wave', 'peserta', 'penguji', 'izin_rekam', 'izin_nama', 'tugas', 'judul', 'status',
+                 'waktu_detik', 'waktu_total_semua_percobaan_detik', 'ketukan', 'meleset', 'layar_dilewati',
+                 'percobaan', 'layar_tujuan_tercapai', 'waktu_ke_layar_tujuan_detik', 'seq_1_7', 'catatan']];
+    TASKS.forEach(function (t) {
+      var r = S.tasks[t.code]; if (!r) return;
+      rows.push([S.id, m.wave, m.nama, m.pic, m.izinRekam ? 'ya' : 'tidak', m.izinNama ? 'ya' : 'tidak', t.code, t.title,
+        r.status, r.ms != null ? fmtSec(r.ms) : '', fmtSec(r.msTotal || 0), r.klik, r.meleset, r.layar, r.attempts,
+        r.reached == null ? '' : (r.reached ? 'ya' : 'tidak'), r.reachMs != null ? fmtSec(r.reachMs) : '', r.seq, r.catatan]);
+    });
+    var a = timeA(), b = timeB();
+    rows.push([]);
+    rows.push(['waktu_a_sampai_tinjau_input_detik', a == null ? '' : fmtSec(a)]);
+    rows.push(['waktu_b_sampai_rencana_siap_detik', b == null ? '' : fmtSec(b)]);
+    return rows;
+  }
+  function logRows() {
+    var rows = [['sesi', 'peserta', 'timestamp_iso', 'tugas', 'percobaan', 'ms_sejak_mulai', 'kejadian', 'layar', 'id_layar', 'handled', 'seq']];
+    S.events.forEach(function (e) {
+      rows.push([S.id, S.meta.nama, e.ts, e.task, e.attempt, e.tMs, e.type, e.screen || '', e.screenId || '',
+                 e.handled == null ? '' : e.handled, e.seq || '']);
+    });
+    return rows;
+  }
+  function payload() { return { session: S, ringkasan: { a_detik: timeA() == null ? null : timeA() / 1000, b_detik: timeB() == null ? null : timeB() / 1000 } }; }
+
+  function send() {
+    var msg = $('sendMsg');
+    msg.textContent = 'Mengirim...';
+    fetch(C.resultsEndpoint, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload()) })
+      .then(function () { msg.textContent = 'Terkirim. Tetap unduh CSV sebagai cadangan.'; })
+      .catch(function () { msg.textContent = 'Gagal mengirim. Silakan unduh hasilnya dan kirim manual.'; });
+  }
+
+  // ---------- pasang ----------
+  $('scenarioText').textContent = window.SCENARIO;
+  $('scenarioMini').textContent = window.SCENARIO;
+
+  $('metaForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target;
+    S = newSession({ nama: f.nama.value.trim(), pic: f.pic.value.trim(), wave: f.wave.value,
+                     izinRekam: f.izinRekam.checked, izinNama: f.izinNama.checked });
+    save(); enterTask(0);
+  });
+  $('btnStart').addEventListener('click', startTask);
+  $('btnSkip').addEventListener('click', skipTask);
+  $('btnDone').addEventListener('click', function () { finishTask('selesai'); });
+  $('btnGiveUp').addEventListener('click', function () {
+    if (confirm('Yakin mau menyerah di tugas ini?')) finishTask('menyerah');
+  });
+  $('btnRestart').addEventListener('click', function () {
+    if (confirm('Ulangi tugas ini dari awal? Waktu dan ketukan dihitung ulang.')) restartTask();
+  });
+  $('btnSave').addEventListener('click', saveRating);
+  $('btnCsv').addEventListener('click', function () { download('hasil_' + who() + '_' + S.id + '.csv', toCsv(resultRows())); });
+  $('btnLog').addEventListener('click', function () { download('log_timestamp_' + who() + '_' + S.id + '.csv', toCsv(logRows())); });
+  $('btnJson').addEventListener('click', function () { download('sesi_' + who() + '_' + S.id + '.json', JSON.stringify(payload(), null, 2), 'application/json'); });
+  $('btnSend').addEventListener('click', send);
+  $('btnNew').addEventListener('click', function () {
+    if (confirm('Mulai sesi baru? Pastikan hasil sesi ini sudah diunduh.')) {
+      try { localStorage.removeItem(STORE); } catch (e) {}
+      location.reload();
+    }
+  });
+
+  // pulihkan sesi bila halaman termuat ulang di tengah jalan
+  var old = load();
+  if (old && !old.selesai) {
+    if (confirm('Ada sesi yang belum selesai (' + old.meta.nama + '). Lanjutkan?')) {
+      S = old;
+      var i = 0;
+      var isDone = function (t) { var r = S.tasks[t.code]; return r && (r.nilaiPada || r.status === 'dilewati'); };
+      while (i < TASKS.length && isDone(TASKS[i])) i++;
+      if (i >= TASKS.length) showSummary(); else enterTask(i);
+    } else { try { localStorage.removeItem(STORE); } catch (e) {} }
+  }
+})();
