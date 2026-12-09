@@ -13,7 +13,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Plus Jakar
 .tag{font-size:12px;font-weight:600;color:var(--indigo);background:var(--indigo-l);padding:2px 8px;border-radius:99px}
 .progress-text{font-size:14px;color:var(--muted);font-weight:600}
 
-.app{max-width:1100px;margin:0 auto;padding:20px}
+.app{max-width:1500px;margin:0 auto;padding:20px}
 .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:28px;max-width:680px;margin:12px auto}
 .card.wide{max-width:900px}
 h1{font-size:26px;margin:0 0 8px}
@@ -49,7 +49,7 @@ h3{font-size:15px;margin:18px 0 8px}
 .wrap{flex-wrap:wrap}
 
 /* Tugas */
-.task{display:grid;grid-template-columns:380px 1fr;gap:24px;align-items:start}
+.task{display:grid;grid-template-columns:360px minmax(0,1fr) 340px;gap:24px;align-items:start}
 .panel{display:flex;flex-direction:column;gap:14px;position:sticky;top:64px}
 .status-card,.rating-card{background:#fff;border:1.5px solid var(--indigo);border-radius:var(--r);padding:18px}
 .status-card.running{background:#EEF8F4;border-color:#8CCBB0}
@@ -129,3 +129,15 @@ tr:last-child td{border-bottom:0}
 .demo-list.compact{margin-top:8px;max-height:320px;overflow:auto}
 .demo-list.compact .demo-item{padding:7px 10px}
 .demo-list.compact .demo-t small{display:none}
+
+.tasklist-col{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto;padding-right:4px}
+.tasklist-col .fine{margin:6px 0 12px}
+.tl .demo-item{cursor:pointer;user-select:none}
+.tl .demo-item.done .demo-n{background:var(--ok)}
+.tl .demo-item:not(.done) .demo-n{background:#9aa0c9}
+.tl .demo-item.on{border-color:var(--indigo);background:var(--indigo-l)}
+.tl .demo-item.on .demo-n{background:var(--indigo)}
+@media (max-width:1180px){.task{grid-template-columns:340px minmax(0,1fr)}.tasklist-col{grid-column:1/-1;position:static;max-height:none}}
+@media (max-width:820px){.task{grid-template-columns:1fr}}
+.tl .demo-item:not(.done):not(.on){background:#fff;border-color:var(--line)}
+.tl .demo-item:not(.done):not(.on):hover{background:var(--bg)}
