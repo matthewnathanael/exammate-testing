@@ -265,7 +265,7 @@
     if (s) destroy(s);
   }
 
-  var OVERLAY = { '371:7136': { x: 0, y: 6, w: 226, h: 32 }, '371:7288': { x: 48, y: 7, w: 262, h: 26 } };
+  var OVERLAY = { '705:13574': { x: 0, y: 6, w: 226, h: 32 }, '705:13726': { x: 48, y: 7, w: 262, h: 26 } };
   // ---------- varian komponen (CHANGE_TO) ----------
   function changeTo(scr, instId, variantId) {
     var I = scr.insts[instId], V = D.variants[variantId];
@@ -298,8 +298,8 @@
         g.removeAttribute('transform');
         if (g.parentNode && g.parentNode.getAttribute && g.parentNode.getAttribute('clip-path')) g.parentNode.removeAttribute('clip-path');
       });
-      if (V.f === '371:7288' && variantId === I.tgt) {
-        sv.style.filter = variantId === '371:7295' ? 'opacity(.55)' : 'contrast(4)';
+      if (V.f === '705:13726' && variantId === I.tgt) {
+        sv.style.filter = variantId === '705:13733' ? 'opacity(.55)' : 'contrast(4)';
       }
       box.appendChild(sv);
     }

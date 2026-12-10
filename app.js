@@ -60,13 +60,15 @@
     try { ok = t.done(ctx); } catch (e) {}
     if (ok) {
       run.finishing = true;
+      run.doneAt = Date.now();          // waktu berhenti dicatat saat tujuan tercapai, bukan setelah jeda 0,7 detik
       ev('tujuan_tercapai', {});
+      updateStats();
       setTimeout(function () { if (run && run.finishing && run.t0) finishTask('selesai'); }, 700);
     }
   }
 
   function onProto(type, d) {
-    if (!run || !run.t0) return;
+    if (!run || !run.t0 || run.finishing) return;   // setelah tujuan tercapai, ketukan tidak dihitung lagi
     var rel = Date.now() - run.t0;
     setTimeout(sample, 60); setTimeout(sample, 400);
     if (type === 'tap') {
@@ -144,14 +146,17 @@
     updateStats();
     clearInterval(timer);
     timer = setInterval(function () { updateStats(); sample(); }, 250);
-    $('autoHint').hidden = !t.done;
+    $('autoHint').hidden = false;
+    $('autoHint').textContent = t.done
+      ? 'Tugas berhenti otomatis begitu tujuannya tercapai. Tombol ini hanya cadangan.'
+      : 'Tugas ini dijawab lisan. Tekan tombol di atas setelah peserta selesai menjawab.';
     refreshList();
     save();
   }
 
   function updateStats() {
     if (!run) return;
-    $('sTime').textContent = fmt(Date.now() - run.t0);
+    $('sTime').textContent = fmt((run.doneAt || Date.now()) - run.t0);
     $('sClick').textContent = run.klik;
     $('sMiss').textContent = run.meleset;
   }
@@ -159,7 +164,7 @@
   function finishTask(status) {
     clearInterval(timer);
     var t = TASKS[idx], rec = S.tasks[t.code];
-    var ms = Date.now() - run.t0;
+    var ms = (run.doneAt || Date.now()) - run.t0;
     ev(status === 'selesai' ? 'selesai' : 'menyerah', {});
     rec.status = status;
     rec.ms = ms;
@@ -251,8 +256,8 @@
   function done() { return TASKS.filter(function (t) { var r = S.tasks[t.code]; return r && r.status && r.status !== 'dilewati'; }); }
   function sum(codes, key) { return codes.reduce(function (a, c) { var r = S.tasks[c]; return a + ((r && r[key]) || 0); }, 0); }
   function timeA() {
-    var t4 = S.tasks.T4; if (!t4 || !t4.firstSeen || t4.firstSeen['371:4933'] == null) return null;
-    return sum(['T2', 'T3'], 'ms') + t4.firstSeen['371:4933'];
+    var t4 = S.tasks.T4; if (!t4 || !t4.firstSeen || t4.firstSeen['705:10404'] == null) return null;
+    return sum(['T2', 'T3'], 'ms') + t4.firstSeen['705:10404'];
   }
   function timeB() {
     var t4 = S.tasks.T4; if (!t4 || t4.reachMs == null) return null;
