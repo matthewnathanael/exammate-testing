@@ -36,17 +36,12 @@ window.TASKS = [
     start: '705:10034',
     done: function (c) { var h = c.hist('st/waktu'); return c.hist('ui/tampilMinggu').indexOf(true) >= 0 && h.indexOf('editSel') >= 0; } },
 
-  { code: 'T4c', title: 'Salin interval ke hari lain',
-    text: 'Waktu luang Selasa pukul 16.30–17.30 juga berlaku di hari Senin dan Kamis. Salin interval itu ke dua hari tersebut tanpa mengetik ulang.',
-    start: '705:10034',
-    done: function (c) { return c.hist('st/waktu').indexOf('salin') >= 0 && c.saw('705:18427'); } },
-
   { code: 'T5', title: 'Mata kuliah pertama dan alasannya', answer: true,
     text: 'Rencananya sudah jadi. Mata kuliah mana yang harus kamu pelajari pertama, dan kenapa? Tekan mata kuliah itu untuk melihat alasannya.',
     start: '705:11230', reach: ['705:11273', '705:11461', '705:11520'] },
 
   { code: 'T6', title: 'Cari versi rencana lain',
-    text: 'Misalnya kamu merasa waktu untuk Basis Data terlalu banyak dan ingin pembagian yang lebih rata. Cari apakah ada pilihan rencana lain. Bandingkan, lalu pilih satu yang mau kamu pakai.',
+    text: 'Misalnya kamu merasa waktu untuk Basis Data terlalu banyak dan ingin pembagian yang lebih rata. Cari apakah ada pilihan rencana versi lain. Bandingkan versinya, lalu pilih satu yang mau kamu pakai.',
     start: '705:11230', reach: ['705:11579'],
     done: function (c) { var h = c.hist('rencana/versi'); return c.saw('705:11579') && (h.indexOf('Seimbang') >= 0 || h.indexOf('Sesi pendek') >= 0); } },
 
