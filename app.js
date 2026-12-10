@@ -158,7 +158,6 @@
     if (!run) return;
     $('sTime').textContent = fmt((run.doneAt || Date.now()) - run.t0);
     $('sClick').textContent = run.klik;
-    $('sMiss').textContent = run.meleset;
   }
 
   function finishTask(status) {
@@ -198,7 +197,6 @@
     box.appendChild(pill(rec.status === 'selesai' ? 'Selesai' : 'Menyerah', rec.status === 'selesai'));
     box.appendChild(pill('Waktu ' + fmt(rec.ms), true));
     box.appendChild(pill(rec.klik + ' ketukan', true));
-    box.appendChild(pill(rec.meleset + ' meleset', rec.meleset === 0));
     seqValue = 0;
     $('rateNote').value = '';
     $('rateNote').placeholder = t.answer ? 'Tulis jawabanmu di sini, atau ucapkan ke penguji' : 'Apa yang membingungkan?';
