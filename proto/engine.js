@@ -475,6 +475,16 @@
       if (dragFlag) return;
       if (e.target.closest && e.target.closest('.hot')) return;
       var t = topScreen();
+      // toleransi: ketukan sangat dekat dengan area yang bisa diketuk (kurang dari 14 px layar) tidak dihitung meleset
+      var tol = 14, near = false;
+      if (t && t.root && t.root.querySelectorAll) {
+        var hs = t.root.querySelectorAll('.hot');
+        for (var i = 0; i < hs.length && !near; i++) {
+          var r = hs[i].getBoundingClientRect();
+          if (r.width && e.clientX >= r.left - tol && e.clientX <= r.right + tol && e.clientY >= r.top - tol && e.clientY <= r.bottom + tol) near = true;
+        }
+      }
+      if (near) return;
       emit('tap', { handled: false, id: t ? t.fid : '' });
     });
   }
